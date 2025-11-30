@@ -17,7 +17,7 @@ class SaleController extends Controller
     public function index()
     {
         $data = Sale::latest()->get();
-        return response()->json(["message" => "list data","data"    => $data], 200);
+        return response()->json(["message" => "list data", "data"    => $data], 200);
     }
 
     /**
@@ -27,7 +27,6 @@ class SaleController extends Controller
     {
         $validated = $request->validate([
             'customer_id'    => 'nullable|exists:customers,id',
-            'invoice_number' => 'required|string|max:255|unique:sales,invoice_number',
             'sale_date'      => 'required|date',
             'product_id'     => 'required|exists:products,id',
             'qty'            => 'required|integer|min:1',
@@ -37,24 +36,50 @@ class SaleController extends Controller
 
         return DB::transaction(function () use ($validated) {
 
+            // ====== 1. GENERATE INVOICE OTOMATIS (RESET PER TAHUN) ======
+
+            $year = date('Y'); // ambil tahun sekarang
+
+            // Ambil invoice terakhir di tahun yg sama
+            $lastInvoice = Sale::whereYear('created_at', $year)
+                ->orderBy('id', 'desc')
+                ->first();
+
+            if ($lastInvoice) {
+                // Ambil 3 digit terakhir
+                $lastNumber = intval(substr($lastInvoice->invoice_number, -3));
+                $nextNumber = str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
+            } else {
+                // Tahun baru → reset ke 001
+                $nextNumber = '001';
+            }
+
+            $validated['invoice_number'] = "INV-" . $year . "-" . $nextNumber;
+
+            // ============================================================
+
+            // Ambil product
             $product = Product::findOrFail($validated['product_id']);
 
+            // Hitung diskon
             $discountValue = 0;
             if (!empty($validated['discount_id'])) {
                 $discountModel = Discount::findOrFail($validated['discount_id']);
-                $discountValue = $discountModel->amount; // ini % (persen)
+                $discountValue = $discountModel->amount; // %
             }
 
             $validated['price'] = $product->sell_price;
 
-            // Hitung subtotal
+            // Subtotal
             $subtotal = $validated['price'] * $validated['qty'];
 
-            // Jika diskon dalam bentuk %
+            // Diskon nominal
             $discountNominal = ($subtotal * $discountValue) / 100;
 
+            // Total
             $validated['total_amount'] = $subtotal - $discountNominal;
 
+            // Simpan data
             $save = Sale::create($validated);
 
             return response()->json([
@@ -63,6 +88,7 @@ class SaleController extends Controller
             ], 201);
         });
     }
+
 
     /**
      * Display the specified resource.
@@ -82,7 +108,6 @@ class SaleController extends Controller
     {
         $validated = $request->validate([
             'customer_id'    => 'nullable|exists:customers,id',
-            'invoice_number' => 'required|string|max:255|unique:sales,invoice_number,' . $sale->id,
             'sale_date'      => 'required|date',
             'product_id'     => 'required|exists:products,id',
             'qty'            => 'required|integer|min:1',
@@ -92,19 +117,27 @@ class SaleController extends Controller
 
         return DB::transaction(function () use ($validated, $sale) {
 
+            // ===== Ambil Data Produk Baru jika product_id berubah =====
             $product = Product::findOrFail($validated['product_id']);
+            $validated['price'] = $product->sell_price;
 
-            $discountValue = 0;
+            // ===== Hitung Diskon (persentase) =====
+            $discountPercent = 0;
             if (!empty($validated['discount_id'])) {
                 $discountModel = Discount::findOrFail($validated['discount_id']);
-                $discountValue = $discountModel->amount;
+                $discountPercent = $discountModel->amount; // %
             }
 
-            $validated['price'] = $product->sell_price;
-            $validated['total_amount'] = ($validated['price'] * $validated['qty']) - $discountValue;
+            $subtotal = $validated['price'] * $validated['qty'];
+            $discountNominal = ($subtotal * $discountPercent) / 100;
 
+            // Total akhir
+            $validated['total_amount'] = $subtotal - $discountNominal;
 
-            // FIXED: harus menggunakan $sale->update()
+            // ===== Jangan Update invoice Number =====
+            unset($validated['invoice_number']);
+
+            // ===== Update Data Sale =====
             $sale->update($validated);
 
             return response()->json([
@@ -113,6 +146,7 @@ class SaleController extends Controller
             ], 200);
         });
     }
+
 
     /**
      * Remove the specified resource from storage.

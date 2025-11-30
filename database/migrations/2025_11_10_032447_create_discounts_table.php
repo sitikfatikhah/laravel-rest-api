@@ -15,8 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->foreignId('product_id')->nullable()->constrained('products')->nullOnDelete();
-            $table->decimal('percentage', 5, 2)->nullable();
-            $table->decimal('amount', 15, 2)->nullable();
+            $table->decimal('percentage', 5, 2);
+            $table->decimal('amount', 15, 2);
             $table->date('start_date')->nullable();
             $table->date('end_date')->nullable();
             $table->enum('type', ['percentage', 'fixed'])->default('percentage');

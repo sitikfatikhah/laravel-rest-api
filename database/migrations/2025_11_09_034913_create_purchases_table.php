@@ -17,11 +17,12 @@ return new class extends Migration
             $table->string('purchase_number')->unique();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
             $table->decimal('quantity', 10, 2)->default(0); //mau bisa decimal atau tidak
-            $table->string('unit');
+            $table->string('product_unit')->nullable();
             $table->decimal('purchase_price', 15, 2)->default(0);
-            $table->date('purchase_date');
+            $table->decimal('purchase_discount', 15, 2)->default(0);
+            $table->date('expired_date')->nullable;
             $table->decimal('total_amount', 15, 2)->default(0);
-            $table->enum('status', ['draft', 'completed', 'canceled'])->default('draft');
+            $table->enum('status', ['draft', 'completed', 'canceled', 'paid'])->default('draft');
             $table->timestamps();
         });
     }

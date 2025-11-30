@@ -7,9 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 class SaleReturn extends Model
 {
     protected $fillable = [
-        'sale_id',
-        'return_date',
+        'customer_id',
+        'invoice_number',
+        'product_id',
+        'qty',
+        'price',
+        'discount_id',
         'total_amount',
-        'reason',
+        'payment_status',
     ];
+
+    public function product()
+    {
+        return $this->belongsTo(Product::class);
+    }
+    public function discount()
+    {
+        return $this->belongsTo(Discount::class);
+    }
 }

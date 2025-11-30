@@ -8,12 +8,12 @@ class Product extends Model
 {
     protected $fillable = [
         'id',
-        'category_id',
         'sku',
         'barcode',
         'name',
         'brand',
-        'type',
+        'category_id', //electic parts, engine parts, cth
+        'type', // turunan dari categori
         'specification',
         'min_stock',
         'buy_price',

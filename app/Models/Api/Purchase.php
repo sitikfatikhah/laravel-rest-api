@@ -11,9 +11,10 @@ class Purchase extends Model
         'purchase_number',
         'product_id',
         'quantity',
-        'unit',
+        'product_unit',
         'purchase_price',
-        'purchase_date',
+        'purchase_discount',// tambahkan discount
+        'expired_date', //edit dari purchase_date menjadi expired_date.
         'total_amount',
         'status',
     ];

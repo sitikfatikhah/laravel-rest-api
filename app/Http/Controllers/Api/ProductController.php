@@ -13,9 +13,13 @@ class ProductController extends Controller
      */
     public function index()
     {
-        $data = Product::all();
-        return response()->json(["message" => "list data", "data" => $data], 200);
+        $products = Product::latest()->get(); // urutkan dari terbaru
+        return response()->json([
+            "message" => "list data",
+            "data" => $products
+        ], 200);
     }
+
 
     /**
      * Store a newly created resource in storage.

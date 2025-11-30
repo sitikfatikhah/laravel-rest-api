@@ -24,7 +24,7 @@ class WarehouseController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required',
+            'name'     => 'required|string|unique:warehouses,name',
             'location' => 'required'
 
         ]);

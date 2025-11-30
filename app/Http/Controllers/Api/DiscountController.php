@@ -26,8 +26,8 @@ class DiscountController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'product_id' => 'nullable|exists:products,id',
-            'percentage' => 'nullable|numeric|min:0',
-            'amount' => 'nullable|numeric|min:0',
+            'percentage' => 'required|numeric|min:0',
+            'amount' => 'required|numeric|min:0',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
             'type' => 'required|in:percentage,fixed',
